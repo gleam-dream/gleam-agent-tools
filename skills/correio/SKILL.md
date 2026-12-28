@@ -3,7 +3,7 @@ name: correio
 description: Deliver transactional email and verify passwordless challenges with Correio on Erlang. Use for SMTP, Postmark, captured-mail tests, magic links, email codes, and challenge recovery.
 metadata:
   library: gleam-dream/correio
-  library-ref: c59f6bcb6e8247d41a240b4b4394c328a8f89eaa
+  library-ref: d11b578fe26f858874788f5c7199f15a2ca5ae5e
 ---
 
 # Correio
@@ -43,17 +43,18 @@ Add the latest `correio` release on Erlang; adapters install from Git (`gleam-dr
 - Construct the passwordless service with the authoritative store, scope, purpose, and a stable cryptographically random key; a length check cannot establish entropy.
 - Issue for an application-native subject and trusted current destination, then deliver the answer; issuance sends no email. Choose `MagicLink` or `EmailCode` per interaction.
 - Collect a magic-link answer on landing GET and verify only after intentional confirmation on an application-protected POST. Apply account and session policy only after `verify` returns confirmed evidence.
-- Retain `IssueUnknown`, `VerifyUnknown`, and `RevokeUnknown` handles and call the matching `recover_*`; a fresh issue or verify is a different operation.
-- If session publication fails, retry it with the confirmed evidence, keyed by `verification_id`; never re-verify the consumed answer.
+- Pass `verify` a random value that only this browser holds, kept in the sign-in cookie: `challenge.random_token`, never a constant or an application identifier. The same browser with the same answer gets the same evidence until the challenge expires.
+- After `VerifyUnanswered`, ask the person for the answer again in the same browser. After `IssueUnanswered` or `RevokeUnanswered`, call again.
+- Start one session per `verification_id` and record that identity until the challenge expires, also after sign-out; refuse it when it comes back after its session ended.
 - Revoke explicitly when resend policy withdraws older challenges; a new issue revokes nothing.
-- Use memory when restart loss is acceptable: supervise `memory.supervised` and build ports with `memory.store`, both from one startup name. A restarted store is empty and old issue handles expire (`IssueExpired`).
-- For PostgreSQL, migrate at deployment, call bounded cleanup explicitly, and keep the borrowed pool alive. `IncompatibleData` is a schema fault. Recovery handles have no stable persistence format; cross-restart recovery needs application design.
+- Use memory when restart loss is acceptable: supervise `memory.supervised` and build ports with `memory.store`, both from one startup name. A restarted store is empty, so people request a new code.
+- For PostgreSQL, migrate at deployment, call `correio_postgres.cleanup(pool, timeout_ms)` on a schedule, and keep the borrowed pool alive. `IncompatibleData` is a schema fault.
 
 ## Red flags
 
 - Retrying a timed-out email without inspecting its submission outcome.
 - Verifying a magic link on GET or treating verification as account permission.
-- Reissuing a challenge to resolve a lost acknowledgement.
+- One browser value shared by several people: a link could then sign in twice.
 - Assuming Postmark's HTTP 2xx alone proves acceptance.
 
 ## Sources

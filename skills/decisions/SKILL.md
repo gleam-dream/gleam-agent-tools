@@ -3,7 +3,7 @@ name: decisions
 description: Build and debug decision points with Decisions, where a policy lets a recommendation proceed or asks a person and a gated tool receives it at most once. Use for policies, verdicts, consults, bundles, and the stores.
 metadata:
   library: gleam-dream/decisions
-  library-ref: c822fa66400765034c782ae304013dfbecee0986
+  library-ref: 3b3f9ae83a8e158f56fd7148c1120a8f1b64af0f
   not-in-library: grind.submit_in
 ---
 
@@ -15,7 +15,7 @@ Choose Decisions where an output must not reach the world unchecked: some cases 
 
 - A point declares the output codec, verdicts, and readable facts. A desk binds it to a gated tool, a policy and a store.
 - A policy is versioned data: ordered rules and `otherwise`, who is asked by default. A recommendation becomes one occurrence.
-- A verdict is given on a card from `decisions.open` or `decisions.resume`. A consult asks another point first. A bundle groups occurrences.
+- A verdict is given on a card from `decisions.open` or `decisions.resume`. A consult asks another point first. A bundle is one occurrence whose output is an ordered list of named items.
 
 ```text
 Which store holds the record?
@@ -33,20 +33,22 @@ Which store holds the record?
 - Wire `decisions.consulting`; the consulted tool calls `decisions.inform`.
 - Admit with `recommend_once` under a key from the trigger, prefixed per point; call `decisions.happened`, then `decisions.expect`, in the trigger's transaction, before the model runs.
 - Release only through the executor: it receives an opaque `Released` at most once, in the verb's transaction, where the tool writes its rows; for outside effects, write an instruction keyed by `decisions.key` and record its fate with `decisions.report`.
-- Put world checks in `decisions.checking`, thresholds in the policy. A tool stops with `Refuse`, `Unsure` or `Contended`; `decisions.stop_for` maps refusals. Record `ToolRefused` with `decisions.record_refusal` in a second transaction; retry `ToolUnsure`.
+- Put world checks in `decisions.checking`, thresholds in the policy. A tool stops with `Refuse`, `Unsure` or `Contended`; `decisions.stop_for` maps refusals.
+- Match what `decide` answers: `VerdictStands`, or `VerdictRefused` with `ToolRefused` or `PolicyDenies`, already recorded, so commit it. Write rows of your own only after `VerdictStands`.
 - `decisions.showing` is `open`'s rule for repeating a showing; a verdict ends it, so `open` then refuses, until another validator's correction lets a new showing open.
 - Read client text with `view.verdict` or `wire.parse`.
-- Build a bundle item with `vocabulary.item`, which refuses an empty name or slash. Admit bundles with `decisions.recommend_bundle` or, across points, `decisions.recommend_member`. A member's id is `decisions.member_key`, "bundle/item"; percent-encode it in a URL path. The follower reads `decisions.members`; once `decisions.is_complete` holds, it recommends the follow-on under a bundle key.
+- For an ordered list judged as a whole, declare `decisions.bundle_point`; name items with `vocabulary.item`. It is one occurrence with one verdict: start from `decisions.judging`, then `decisions.decide_bundle` or `decisions.reject_bundle`, with a reason for every item corrected, removed or added.
+- Hand items to another point with `decisions.hands_to` on the point, `decisions.delegating` on the bundle's desk and `decisions.returning_to` on the other.
 
 ## Transactions and runtimes
 
-- Run every verb inside a helper's opaque `Tx`: `memory.transaction`, `store.transaction` (decisions_otp), or `decisions_postgres.transaction`, `transaction_with`, `refusing`, `decide`. Helpers take the store or `Pool`, never a `Tx`. Inside a body, a nested `memory.transaction` rolls back with the outer body's error; other helpers open a separate transaction.
+- Run every verb inside a helper's opaque `Tx`: `memory.transaction`, `store.transaction` (decisions_otp), or `decisions_postgres.transaction`, `transaction_with`. Helpers take the store or `Pool`, never a `Tx`. Inside a body, a nested `memory.transaction` rolls back with the outer body's error; other helpers open a separate transaction.
 - Put your own statements and `grind.submit_in` in `transaction_with`, on `decisions_postgres.connection`.
-- Roll back on every refusal; redeliver through `decisions.handling`.
+- Roll back on every `Error`; `decisions.disposition` says whether to redeliver, back off, set aside or drop.
 - Read a committed head outside verbs with `store.head` or `decisions_postgres.head`; `inspection().head` is test-only.
 - Run `decisions_postgres.migrate` at deploy with a DDL role before nodes write. Migrate Grind apart.
 - Before Grind starts, register `decisions_postgres.wake_worker`, and `decisions_postgres.settlement_worker` for points from `decisions_postgres.following`; then `decisions_postgres.sweep`. Followers use `decisions.read_record`.
-- Run verbs in your worker's Grind settlement through `decisions_postgres.with_settlement`.
+- Run verbs in your worker's Grind settlement through `decisions_postgres.with_settlement`, and record a job's final failure, such as `decisions.abandon`, through `decisions_postgres.with_ending`.
 - Call models through `decisions_otp`'s `isolated.model`.
 
 ## Red flags

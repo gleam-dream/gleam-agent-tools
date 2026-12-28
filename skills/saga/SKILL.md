@@ -3,7 +3,7 @@ name: saga
 description: Build and debug typed workflows with Saga. Use for dependent steps, parallel work, retries, undo, compensation, cancellation, checkpointing, and interrupted-effect recovery.
 metadata:
   library: gleam-dream/saga
-  library-ref: 7788ebd7d5fe41c74945cec8957c904ba514f91e
+  library-ref: 940712ca99807990d1f84324298692193545bdaf
 ---
 
 # Saga

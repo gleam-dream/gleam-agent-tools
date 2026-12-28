@@ -3,7 +3,7 @@ name: llm-wire
 description: Call LLM providers and handle typed answers, tool requests, streaming, classification, and transcription with llm_wire. Use for provider request preparation, conversation replay, structured output, stream lifetimes, and retry decisions in Gleam applications.
 metadata:
   library: gleam-dream/llm_wire
-  library-ref: 38b8198949c825aa13696c3138fd6705619b3684
+  library-ref: f00c36c8d20d5849889217ef888424f5442ba1d9
 ---
 
 # LLM Wire
@@ -46,7 +46,7 @@ Use `with_output(name, codec)`, whose codec needs a record root, for decoded ans
 
 - Read a stream until `Done` or close it; keep one outstanding reader.
 - `next_within` returning `TimedOut` is a read timeout: the stream stays readable and the call may continue.
-- Classify retry prospects with `advise(failure)`; LLM Wire never retries. On `error.Status`, `status` is the HTTP status and `code` the provider's own code.
+- Classify retry prospects with `advise(failure)`; LLM Wire never retries. On `error.Status`, `status` is the HTTP status and `code` the provider's own code. A passed deadline is `error.DeadlineExceeded` in every call type.
 - Inspect `sent`, `partial_output`, and optional usage; `output_tokens` includes thoughts. `MaybeSent` can mean paid remote work; missing usage does not mean zero tokens.
 - Bound attempts, backoff, and provider delay by one application deadline. `ProviderDelay` is uncapped advice; never sleep past the remaining budget.
 - Set the finite `with_call_timeout` to the longest call you accept. Transcription runs under the HTTP Gun view's timeout.
