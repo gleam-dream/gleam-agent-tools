@@ -10,7 +10,7 @@ metadata:
 
 Choose Grind when work on Erlang/OTP and PostgreSQL 17 or later must survive its request, become available on a schedule, and retain typed outcomes. Preserve a suitable existing queue; use a workflow for dependent effects.
 
-Its recovery model preserves uncertainty: an abandoned effect can require investigation and an attributed resolution before replay.
+An abandoned effect can require investigation and an attributed resolution before replay.
 
 ## Abstraction decision tree
 
@@ -29,7 +29,7 @@ Does work need durable admission and retained outcomes?
 ## Define and own the runtime
 
 - Add the latest `grind` release on Erlang; inspect `gleam.toml` and public APIs, retain the manifest, and narrow Pog/pgo ranges.
-- Give workers stable identities, versions, and typed input/output/error codecs. A node takes only jobs whose worker, version and codec versions it registers; others stay queued, so finish or cancel old jobs before removing a codec version, and alert on `telemetry.unrunnable_jobs`. Changing callback meaning can require a new version even with matching types.
+- Give workers stable identities, versions, and typed input/output/error codecs. A node takes only jobs whose worker, version and codecs it registers; finish or cancel old jobs before removing a codec version, and alert on `telemetry.unrunnable_jobs`. Changed callback meaning can need a new version.
 - Register workers with `with_worker`; add `supervised` to your supervisor. Pair script-owned `start` with `stop`.
 - Keep worker values small: each job copies a closure over the whole worker definition three times; its handler keeps one while it runs.
 - Budget `admin.settle_due` copying its queue's settlement closures into the caller; no other call copies workers.
@@ -43,7 +43,7 @@ Does work need durable admission and retained outcomes?
 - Use `submit_in` with the caller's open READ COMMITTED transaction in the same database and propagate errors to its owner. Its reply is staged admission; only the outer commit settles business writes.
 - Give effectful providers an application idempotency key they enforce. Admission deduplication cannot prevent repeated external effects.
 - Preserve `Uncertain` after an abandoned or possibly completed effect. Investigate authoritative evidence, then issue an attributed `admin.resolution` to confirm the outcome or authorize replay. Match every `abandoned.cause`, `HandlerCrashed` included, and keep job data out of stored panic messages.
-- Write what must commit with a job's final failure in `worker.with_ending`, not in a second transaction.
+- Write what must commit with a job's final failure in `worker.with_ending`, never separately.
 - Use `admin.resolve_uncertain_in` when resolution and application acknowledgment must commit together, in a same-database READ COMMITTED transaction, passing its connection. Keep investigation outside held locks and propagate errors. Its staged reply proves no outer commit; after a lost commit reply, read the durable acknowledgment.
 - Treat cancellation as cooperative intent: it cannot retract an effect or settle uncertainty and forbids replay authorization.
 - Read durable outcomes for correctness; telemetry is best effort. `await` returning `Pending` cancels nothing; its final read can exceed the wait budget.

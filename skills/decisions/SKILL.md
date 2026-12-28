@@ -34,10 +34,10 @@ Which store holds the record?
 - Admit with `recommend_once` under a key from the trigger, prefixed per point; call `decisions.happened`, then `decisions.expect`, in the trigger's transaction, before the model runs.
 - Release only through the executor: it receives an opaque `Released` at most once, in the verb's transaction, where the tool writes its rows; for outside effects, write an instruction keyed by `decisions.key` and record its fate with `decisions.report`.
 - Put world checks in `decisions.checking`, thresholds in the policy. A tool stops with `Refuse`, `Unsure` or `Contended`; `decisions.stop_for` maps refusals.
-- Match what `decide` answers: `VerdictStands`, or `VerdictRefused` with `ToolRefused` or `PolicyDenies`, already recorded, so commit it. Write rows of your own only after `VerdictStands`.
+- Match what `decide` answers: `VerdictStands`, or `VerdictRefused` with `ToolRefused` or `PolicyDenies`, already recorded, so commit it. Write your own rows only after `VerdictStands`.
 - `decisions.showing` is `open`'s rule for repeating a showing; a verdict ends it, so `open` then refuses, until another validator's correction lets a new showing open.
 - Read client text with `view.verdict` or `wire.parse`.
-- For an ordered list judged as a whole, declare `decisions.bundle_point`; name items with `vocabulary.item`. It is one occurrence with one verdict: start from `decisions.judging`, then `decisions.decide_bundle` or `decisions.reject_bundle`, with a reason for every item corrected, removed or added.
+- For an ordered list judged as a whole, declare `decisions.bundle_point`; name items with `vocabulary.item`. It takes one verdict: start from `decisions.judging`, then `decisions.decide_bundle` or `decisions.reject_bundle`, with a reason for every item corrected, removed or added.
 - Hand items to another point with `decisions.hands_to` on the point, `decisions.delegating` on the bundle's desk and `decisions.returning_to` on the other.
 
 ## Transactions and runtimes

@@ -29,7 +29,7 @@ Add the latest `correio` release on Erlang; adapters install from Git (`gleam-dr
 - Inject `delivery.Sender` at setup; keep provider selection outside business code.
 - Use verified TLS for SMTP; loopback plaintext is for local tests, without credentials. SMTP configuration starts no process; each send is one bounded exchange.
 - Handle all four outcomes: `Accepted` records provider submission, `NotSent` proves no submission (including `AuthenticationFailed`), `Rejected` distinguishes temporary and permanent refusal, and `OutcomeUnknown` preserves possible submission.
-- Correct the cause before retrying `NotSent`, schedule temporary refusals by policy, and never retry possibly transmitted mail automatically. Acceptance does not prove arrival. A receipt's `message_id` (absent from Postmark receipts) matches bounces but does not deduplicate.
+- Correct the cause before retrying `NotSent`, schedule temporary refusals by policy, never automatically retry possibly transmitted mail. Acceptance does not prove arrival. A receipt's `message_id` (absent from Postmark receipts) matches bounces but does not deduplicate.
 - Let Postmark's adapter interpret responses. Before starting or recording its HTTP client, add `postmark.redact_token` and body redaction for content and addresses.
 
 ## Inspect the application's actual mail
@@ -43,11 +43,11 @@ Add the latest `correio` release on Erlang; adapters install from Git (`gleam-dr
 - Construct the passwordless service with the authoritative store, scope, purpose, and a stable cryptographically random key; a length check cannot establish entropy.
 - Issue for an application-native subject and trusted current destination, then deliver the answer; issuance sends no email. Choose `MagicLink` or `EmailCode` per interaction.
 - Collect a magic-link answer on landing GET and verify only after intentional confirmation on an application-protected POST. Apply account and session policy only after `verify` returns confirmed evidence.
-- Pass `verify` a random value that only this browser holds, kept in the sign-in cookie: `challenge.random_token`, never a constant or an application identifier. The same browser with the same answer gets the same evidence until the challenge expires.
+- Pass `verify` a random value that only this browser holds, kept in the sign-in cookie: `challenge.random_token`, never a constant or application identifier. It gets the same evidence for the same answer until the challenge expires.
 - After `VerifyUnanswered`, ask the person for the answer again in the same browser. After `IssueUnanswered` or `RevokeUnanswered`, call again.
-- Start one session per `verification_id` and record that identity until the challenge expires, also after sign-out; refuse it when it comes back after its session ended.
+- Start one session per `verification_id` and record it until the challenge expires, also after sign-out; refuse it once its session ended.
 - Revoke explicitly when resend policy withdraws older challenges; a new issue revokes nothing.
-- Use memory when restart loss is acceptable: supervise `memory.supervised` and build ports with `memory.store`, both from one startup name. A restarted store is empty, so people request a new code.
+- Use memory when restart loss is acceptable: supervise `memory.supervised` and build ports with `memory.store`, both from one startup name. A restarted store is empty: people request new codes.
 - For PostgreSQL, migrate at deployment, call `correio_postgres.cleanup(pool, timeout_ms)` on a schedule, and keep the borrowed pool alive. `IncompatibleData` is a schema fault.
 
 ## Red flags
