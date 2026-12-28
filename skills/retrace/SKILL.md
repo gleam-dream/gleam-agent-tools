@@ -3,7 +3,7 @@ name: retrace
 description: Reconstruct frontend sessions from safe models and accepted messages with Retrace, especially Lustre updates. Use for typed checkpoints, capture, inert replay, historical builds, frontend delivery, and optional server archival.
 metadata:
   library: gleam-dream/retrace
-  library-ref: 138d36c5f607fc4637c0a6f89882d57197202ed1
+  library-ref: 4f718c6773a477773d214064cd96fbcaa9e5412c
 ---
 
 # Retrace
@@ -50,6 +50,7 @@ Handle capture failure apart from domain updates and tell dependent users.
 - Own client startup; stop through `capture.stop`'s effect, which saves the open batch first, and invoke replay/viewer disposers.
 - Distinguish local save, collector acknowledgement, and object archival. A rejection no retry can change discards that session's queue; a custom transport marks only such refusals `rejected`.
 - With the server, supply pool and object store; own migrations, archive workers, authentication, consent, and retention. Never log `open`'s write token. `accept` admits a `wire.Upload` atomically, `accept_in_transaction` inside a caller's transaction; answer `Unauthorized` like `NotFound`.
+- Loop `retrace_server.archive_segment_next` and `retrace_server.delete_next` in workers, reporting `ArchiveRefused` and `DeleteRefused`; each waits only when it returns no work. Stop older server versions before `migrate`.
 - For server erasure, drive `erase` with `Eraser(remove, quiesced)` and match `Erasing`, `AwaitingWriters`, and `Erased`. Fencing stops new admission; admitted attempts can still dispatch. Quiescence means no future local dispatch or issued request can publish, which worker death, timeout, or DELETE alone does not prove.
 
 ## Red flags

@@ -3,8 +3,8 @@ name: fabric
 description: Build and debug typed LLM agents and conditional graphs with Fabric. Use for application tools, policy, approvals, retained run state, cancellation, uncertain effects, and recovery in Gleam applications.
 metadata:
   library: gleam-dream/fabric
-  library-ref: 9df0398a4cf335cd9582d500dd413885c0ae3ead
-  not-in-library: codec.check
+  library-ref: 98b943f31f590c7de01c010bfe8b548cccb2a41f
+  not-in-library: codec.try_string_enum
 ---
 
 # Fabric
@@ -41,7 +41,7 @@ Runs, tool bodies and model calls run in separate processes; a sent value is cop
 - Make subjects, names, and tables outside the builder, or each process remakes them.
 - Another name or version is refused (`AgentUnbuildable`), but `open`, `recover` and the sweeper ignore captures. A per-run capture makes a per-run agent: give it its own name, keep that name out of `sweeper.agent`, and recover its runs from an owner that re-derives the captures.
 - A `Run` handle holds the built agent: send the id and `open` it there.
-- A json_blueprint codec copies at about its own size. Build a run-time enum once before the chain and `codec.check` it ([codec practice](https://github.com/gleam-dream/json_blueprint/blob/main/docs/CODEC-PRACTICE.md)).
+- A json_blueprint codec copies at about its own size. Build a run-time enum once, before the record, with `codec.try_string_enum` ([codec practice](https://github.com/gleam-dream/json_blueprint/blob/main/docs/CODEC-PRACTICE.md)).
 
 ## Declare effect meaning
 

@@ -3,7 +3,7 @@ name: hellhound
 description: Integrate OIDC login, OAuth tokens, and access-token validation with Hellhound on Erlang/OTP. Use for authorization-code callbacks, token custody, refresh, permission checks from current claims, resource servers, introspection, durable authentication stores, and logout.
 metadata:
   library: gleam-dream/hellhound
-  library-ref: bcbf394062606bb5d4bd168f11c05e3208076f93
+  library-ref: 5ba32b5d171f0e6b668dac2ecf3b6dcdd1eba7ed
 ---
 
 # Hellhound
@@ -48,7 +48,7 @@ Add the latest `hellhound` on Erlang. For PostgreSQL, add `hellhound_postgres` f
 
 ## Own storage and shutdown
 
-- Use memory defaults when restart loss is acceptable, otherwise durable custody storage. Share one stable sealing key across nodes that start or complete logins or read custody; rotate through `with_previous_sealing_keys`, keeping each old key for a login lifetime and while custody records sealed with it exist.
+- Use memory defaults when restart loss is acceptable, otherwise durable custody storage. Share one stable sealing key across nodes that start or complete logins or read custody; rotate through `with_sealing_keys(current:, previous:)`, keeping each old key for a login lifetime and while custody records sealed with it exist.
 - With `hellhound_postgres`, the application owns migration, pool lifetime, capacity, backups, and key custody.
 - For a custom store, honor the atomic conditional-write contract: check deadlines under exclusive write authority after waiting, and keep uncertain commits. `testing.check_store` replaces no lock-wait tests.
 - Stop admission before shutdown, and supervised clients through their parent; a returned `stop` does not prove workers finished, so keep captured pools alive.
